@@ -46,12 +46,34 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     db.refresh(user)
 
     token = create_access_token(subject=user.id)
+    # Auto-seed initial syllabus & diagnostic baseline for rich first-time experience
+    try:
+        from app.api.demo import seed_workspace_for_user
+        seed_workspace_for_user(user.id, db)
+    except Exception as e:
+        print(f"Registration auto-seeding warning: {e}")
     return Token(access_token=token, token_type="bearer", user=user)
 
 @router.post("/login", response_model=Token)
 def login(login_in: UserLogin, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == login_in.email).first()
-    if not user or not verify_password(login_in.password, user.hashed_password):
+    if not user and login_in.email == "student@demo.com" and login_in.password == "demo123":
+        user = User(
+            email="student@demo.com",
+            full_name="Alex Rivers (Judge Demo)",
+            hashed_password=hash_password("demo123"),
+            is_active=True,
+            is_demo=True
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        try:
+            from app.api.demo import seed_workspace_for_user
+            seed_workspace_for_user(user.id, db)
+        except Exception as e:
+            print(f"Demo auto-seeding warning: {e}")
+    elif not user or not verify_password(login_in.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",

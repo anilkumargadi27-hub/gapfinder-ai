@@ -27,6 +27,13 @@ def get_dashboard(
         days_to_exam = max(1, delta.days)
 
     doc_count = db.query(Document).filter(Document.user_id == current_user.id).count()
+    topic_count = db.query(Topic).filter(Topic.user_id == current_user.id).count()
+    if topic_count == 0:
+        from app.api.demo import seed_workspace_for_user
+        try:
+            seed_workspace_for_user(current_user.id, db)
+        except Exception as e:
+            print(f"Auto-seeding error: {e}")
 
     # Gap Report summary
     gap_rep = db.query(GapReport).filter(

@@ -21,6 +21,15 @@ from app.api import (
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
+from app.database.session import SessionLocal
+from app.database.init_db import init_db
+try:
+    _init_db_session = SessionLocal()
+    init_db(_init_db_session)
+    _init_db_session.close()
+except Exception as _e:
+    print(f"Startup init_db warning: {_e}")
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,

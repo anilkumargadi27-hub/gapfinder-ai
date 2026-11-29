@@ -42,6 +42,15 @@ def init_db(db: Session) -> None:
     else:
         print(f"Demo user already exists: {demo_email}")
 
+    from app.models.models import Topic
+    if db.query(Topic).filter(Topic.user_id == demo_user.id).count() == 0:
+        try:
+            from app.api.demo import seed_workspace_for_user
+            seed_workspace_for_user(demo_user.id, db)
+            print("Demo user workspace seeded successfully.")
+        except Exception as e:
+            print(f"Error seeding demo user workspace: {e}")
+
 if __name__ == "__main__":
     db = SessionLocal()
     init_db(db)

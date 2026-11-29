@@ -13,6 +13,9 @@ from app.services.vector_store import vector_store
 from app.services.gap_analysis_service import gap_analysis_service
 from app.services.revision_planner_service import revision_planner_service
 
+from app.api.deps import get_current_user
+from app.core.security import hash_password
+
 router = APIRouter(prefix="/demo", tags=["Judge Demonstration Mode"])
 
 @router.post("/initialize")
@@ -24,10 +27,28 @@ def initialize_demo_workspace(
     demo_user = db.query(User).filter(User.email == demo_email).first()
 
     if not demo_user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo user not found")
+        demo_user = User(
+            email=demo_email,
+            full_name="Alex Rivers (Judge Demo)",
+            hashed_password=hash_password("demo123"),
+            is_active=True,
+            is_demo=True
+        )
+        db.add(demo_user)
+        db.commit()
+        db.refresh(demo_user)
 
-    user_id = demo_user.id
+    return seed_workspace_for_user(demo_user.id, db)
 
+@router.post("/seed-my-account")
+def seed_my_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Initializes rich demonstration dataset for the currently logged-in user."""
+    return seed_workspace_for_user(current_user.id, db)
+
+def seed_workspace_for_user(user_id: str, db: Session):
     # 1. Clear existing demo records
     _clear_user_data(user_id, db)
 
