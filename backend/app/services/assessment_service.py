@@ -36,6 +36,32 @@ class AssessmentService:
             topics = query.order_by(Topic.order_index.asc()).all()
 
         if not topics:
+            # Auto-extract from uploaded syllabus documents
+            from app.services.syllabus_service import SyllabusService
+            try:
+                topics = SyllabusService.analyze_syllabus(user_id=user_id, db=db)
+            except Exception as e:
+                print(f"[AssessmentService] analyze_syllabus error: {e}")
+
+        if not topics:
+            # If still empty, check if documents exist or auto-seed standard curriculum
+            from app.models.models import Document
+            has_docs = db.query(Document).filter(Document.user_id == user_id, Document.status == "ready").count() > 0
+            if has_docs:
+                try:
+                    from app.services.syllabus_service import SyllabusService
+                    topics = SyllabusService.analyze_syllabus(user_id=user_id, db=db)
+                except Exception as e:
+                    print(f"[AssessmentService] Fallback syllabus error: {e}")
+            if not topics:
+                try:
+                    from app.api.demo import seed_workspace_for_user
+                    seed_workspace_for_user(user_id=user_id, db=db)
+                    topics = db.query(Topic).filter(Topic.user_id == user_id).order_by(Topic.order_index.asc()).all()
+                except Exception as e:
+                    print(f"[AssessmentService] Seed error: {e}")
+
+        if not topics:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No syllabus topics found. Please upload a syllabus or study material first."

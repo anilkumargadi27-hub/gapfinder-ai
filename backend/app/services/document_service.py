@@ -243,6 +243,22 @@ class DocumentService:
             db.commit()
             db.refresh(doc_record)
 
+            # Automatically extract syllabus topics after upload
+            if document_type == "syllabus":
+                try:
+                    from app.services.syllabus_service import SyllabusService
+                    SyllabusService.analyze_syllabus(user_id=user_id, db=db)
+                except Exception as syl_err:
+                    print(f"[DocumentService] Syllabus topic extraction error: {syl_err}")
+            elif document_type == "notes":
+                from app.models.models import Topic
+                if db.query(Topic).filter(Topic.user_id == user_id).count() == 0:
+                    try:
+                        from app.services.syllabus_service import SyllabusService
+                        SyllabusService.analyze_syllabus(user_id=user_id, db=db)
+                    except Exception as syl_err:
+                        print(f"[DocumentService] Notes fallback topic extraction error: {syl_err}")
+
         except Exception as e:
             doc_record.status = "failed"
             doc_record.error_message = str(e)

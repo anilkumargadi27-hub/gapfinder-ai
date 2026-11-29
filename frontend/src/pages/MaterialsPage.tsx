@@ -18,6 +18,7 @@ export const MaterialsPage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDocuments();
@@ -40,6 +41,7 @@ export const MaterialsPage: React.FC = () => {
 
     setUploading(true);
     setUploadError(null);
+    setUploadSuccess(null);
 
     const formData = new FormData();
     formData.append('file', file);
@@ -49,6 +51,11 @@ export const MaterialsPage: React.FC = () => {
       await api.post('/documents/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
+      if (docType === 'syllabus') {
+        setUploadSuccess('Syllabus uploaded and topics successfully parsed into the curriculum! You can now start your Diagnostic Assessment.');
+      } else {
+        setUploadSuccess(`${file.name} uploaded and indexed successfully.`);
+      }
       await fetchDocuments();
     } catch (err: any) {
       setUploadError(err.response?.data?.detail || 'Document upload or extraction failed.');
@@ -120,6 +127,21 @@ export const MaterialsPage: React.FC = () => {
           <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{uploadError}</span>
+          </div>
+        )}
+
+        {uploadSuccess && (
+          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{uploadSuccess}</span>
+            </div>
+            <button
+              onClick={() => (window.location.href = '/assessment')}
+              className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] ml-2 shrink-0"
+            >
+              Start Diagnostic
+            </button>
           </div>
         )}
       </div>

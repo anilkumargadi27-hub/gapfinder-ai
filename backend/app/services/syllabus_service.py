@@ -35,11 +35,15 @@ class SyllabusService:
         # Extract structured units and topics
         topics_data = SyllabusService._parse_syllabus_structure(full_syllabus_text)
 
-        # Clear old topics for user to avoid duplicates if re-analyzing
-        old_topics = db.query(Topic).filter(Topic.user_id == user_id).all()
-        for ot in old_topics:
-            db.delete(ot)
-        db.commit()
+        # Clear old topics safely
+        old_topic_ids = [t.id for t in db.query(Topic.id).filter(Topic.user_id == user_id).all()]
+        if old_topic_ids:
+            from app.models.models import TopicMastery, TopicQuestionMapping
+            db.query(Subtopic).filter(Subtopic.topic_id.in_(old_topic_ids)).delete(synchronize_session=False)
+            db.query(TopicMastery).filter(TopicMastery.topic_id.in_(old_topic_ids)).delete(synchronize_session=False)
+            db.query(TopicQuestionMapping).filter(TopicQuestionMapping.topic_id.in_(old_topic_ids)).delete(synchronize_session=False)
+            db.query(Topic).filter(Topic.user_id == user_id).delete(synchronize_session=False)
+            db.commit()
 
         created_topics = []
         for i, t_info in enumerate(topics_data):
@@ -52,7 +56,7 @@ class SyllabusService:
                 unit_name=t_info.get("unit_name", "Unit 1"),
                 order_index=i + 1,
                 description=t_info.get("description", ""),
-                source_citation=f"Syllabus Document: {syllabus_docs[0].original_name}",
+                source_citation=f"Syllabus Document: {syllabus_docs[0].original_name if syllabus_docs else 'Curriculum'}",
                 material_coverage_status=coverage,
                 historical_weightage=0.5,
                 historical_question_count=0,
@@ -71,6 +75,18 @@ class SyllabusService:
                     description=f"Subtopic under {topic.name}"
                 )
                 db.add(subtopic)
+
+            # Topic Mastery Initial State
+            from app.models.models import TopicMastery
+            tm = TopicMastery(
+                user_id=user_id,
+                topic_id=topic.id,
+                total_attempted=0,
+                correct_count=0,
+                accuracy=0.0,
+                mastery_level="unassessed"
+            )
+            db.add(tm)
 
             db.commit()
             created_topics.append(topic)
@@ -99,39 +115,59 @@ class SyllabusService:
         """Parses units, topics, and subtopics using structured pattern matching."""
         topics = []
         current_unit = "Unit 1: Foundations"
+        current_topic = None
 
-        lines = [line.strip() for line in text.split("\n") if line.strip()]
-        for line in lines:
-            # Check unit headers
-            if re.match(r'^(Unit|Chapter|Module)\s*(\d+|[IVXLCDM]+)[:.-]?\s*(.*)', line, re.IGNORECASE):
-                current_unit = line
+        raw_lines = text.split("\n")
+        for raw_line in raw_lines:
+            if not raw_line.strip():
+                continue
+            stripped = raw_line.strip()
+            # Strip leading markdown symbols (#, *, =)
+            unmd = re.sub(r'^[#*=\s]+', '', stripped).strip()
+
+            # Check unit headers (e.g. Unit 1, Module 2, Chapter 3)
+            unit_match = re.match(r'^(Unit|Chapter|Module)\s*(\d+|[IVXLCDM]+)[:.-]?\s*(.*)', unmd, re.IGNORECASE)
+            if unit_match:
+                current_unit = unmd
+                current_topic = None
                 continue
 
-            # Check topic lines (numbered 1.1 or bullet or bold or title case)
-            topic_match = re.match(r'^(\d+\.\d+|\*|-|\d+\.|\([a-z]\))\s*(.*)', line)
-            candidate_name = topic_match.group(2).strip() if topic_match else line
+            # Check indentation for subtopics
+            indent = len(raw_line) - len(raw_line.lstrip())
+            if indent >= 2 and current_topic and (stripped.startswith("-") or stripped.startswith("*") or stripped.startswith("•")):
+                sub_name = re.sub(r'^[-*•\d.)\s]+', '', stripped).strip()
+                if sub_name and len(sub_name) < 100:
+                    current_topic["subtopics"].append(sub_name)
+                continue
 
-            if len(candidate_name) > 3 and len(candidate_name) < 90 and not candidate_name.endswith(":"):
-                # Clean subtopic items if comma-separated
+            # Candidate topic
+            topic_match = re.match(r'^(\d+\.\d+|\*|-|•|\d+\.|\([a-z]\))\s*(.*)', stripped)
+            candidate_name = topic_match.group(2).strip() if topic_match else unmd
+
+            # Filter out generic titles or short noise
+            if (
+                len(candidate_name) > 3
+                and len(candidate_name) < 95
+                and not candidate_name.endswith(":")
+                and not candidate_name.lower().startswith("course syllabus")
+                and not candidate_name.lower().startswith("table of contents")
+            ):
                 subtopics = []
-                if ":" in candidate_name:
+                if ":" in candidate_name and not candidate_name.lower().startswith("unit"):
                     parts = candidate_name.split(":", 1)
                     main_topic = parts[0].strip()
                     subtopics = [s.strip() for s in parts[1].split(",") if s.strip()]
-                elif "(" in candidate_name and candidate_name.endswith(")"):
-                    main_topic = re.sub(r'\(.*\)', '', candidate_name).strip()
-                    inner = candidate_name[candidate_name.find("(")+1:-1]
-                    subtopics = [s.strip() for s in inner.split(",") if s.strip()]
                 else:
                     main_topic = candidate_name
 
                 if main_topic and not any(t["name"].lower() == main_topic.lower() for t in topics):
-                    topics.append({
+                    current_topic = {
                         "name": main_topic,
                         "unit_name": current_unit,
                         "description": f"Curriculum topic in {current_unit}",
                         "subtopics": subtopics
-                    })
+                    }
+                    topics.append(current_topic)
 
         # If parser extracted fewer than 3 topics from arbitrary format, synthesize structured DBMS curriculum default
         if len(topics) < 3:
