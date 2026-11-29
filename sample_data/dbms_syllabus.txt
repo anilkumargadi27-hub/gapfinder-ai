@@ -1,0 +1,41 @@
+# Course Syllabus: CS301 - Database Management Systems
+
+## Unit 1: Relational Model & SQL
+- Relational Data Model & Integrity Constraints
+  - Relations, Tuples, Attributes, Domains, and Schema Definition
+  - Entity Integrity, Key Constraints, Referential Integrity (Foreign Keys)
+  - Referential Actions: RESTRICT, CASCADE, SET NULL
+- SQL Queries & Aggregations
+  - Data Definition Language (DDL) and Data Manipulation Language (DML)
+  - Complex Joins: INNER, LEFT OUTER, RIGHT OUTER, FULL OUTER
+  - Grouping and Aggregates: GROUP BY, HAVING, COUNT, SUM, AVG
+  - Subqueries, Nested Queries, Correlated Subqueries, and Set Operations (UNION, INTERSECT, EXCEPT)
+
+## Unit 2: Database Design & Normalization
+- Functional Dependencies & Normalization (2NF, 3NF, BCNF)
+  - Definition of Functional Dependency (X -> Y), Closure of Attribute Sets (F+)
+  - Armstrong's Axioms: Reflexivity, Augmentation, Transitivity
+  - Canonical Cover and Minimal Cover Computation
+  - First Normal Form (1NF): Atomic attributes, elimination of repeating groups
+  - Second Normal Form (2NF): Elimination of partial functional dependencies on candidate keys
+  - Third Normal Form (3NF): Elimination of transitive dependencies; every non-prime attribute must depend directly on a candidate key
+  - Boyce-Codd Normal Form (BCNF): For every functional dependency X -> Y, X must be a superkey
+  - Lossless-Join Decomposition and Dependency Preservation Verification
+
+## Unit 3: Transactions & Concurrency
+- Transaction Processing & ACID Properties
+  - Transaction States: Active, Partially Committed, Committed, Failed, Aborted
+  - ACID Properties: Atomicity (All or Nothing), Consistency, Isolation, Durability
+  - Write-Ahead Logging (WAL) and Recovery: Redo and Undo Logging, Steal/No-Force Policies
+- Concurrency Control & Deadlock Handling
+  - Conflict Serializability and Precedence Graphs (Cycle Detection)
+  - Two-Phase Locking (2PL): Growing Phase, Shrinking Phase, Strict 2PL, Rigorous 2PL
+  - Deadlocks: Necessary Conditions, Wait-Die vs. Wound-Wait Prevention Schemes
+  - Deadlock Detection: Wait-For Graphs and Victim Selection
+
+## Unit 4: Storage & Indexing
+- Indexing Structures & B+ Trees
+  - Primary, Secondary, Clustered, and Non-Clustered Indexes
+  - Dense vs. Sparse Index Structures
+  - B+ Tree Indexing: Node Structure, Search, Insertion with Node Splits, Deletion with Merging
+  - Query Processing Cost Estimation: Index Scan vs. Full Table Scan

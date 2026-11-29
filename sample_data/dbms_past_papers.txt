@@ -1,0 +1,43 @@
+# Previous Examination Papers & Questions: CS301 Database Systems
+
+## Examination: Fall 2024 Final Examination
+1. Question 1 (10 marks) [Topic: Functional Dependencies & Normalization (2NF, 3NF, BCNF)]
+Given relation R(A, B, C, D, E) with Functional Dependencies F = { A -> BC, CD -> E, B -> D, E -> A }.
+(a) Compute the attribute closure of B, namely (B)+.
+(b) Find all candidate keys of relation R.
+(c) Determine the highest normal form of relation R (1NF, 2NF, 3NF, or BCNF). Justify with precise violation rules.
+(d) Decompose relation R into 3NF such that the decomposition is both lossless-join and dependency-preserving.
+
+2. Question 2 (10 marks) [Topic: Concurrency Control & Deadlock Handling]
+Consider the concurrent schedule S involving transactions T1, T2, and T3:
+S = r1(X); r2(Z); r1(Z); r3(X); w1(X); w3(Y); w2(Z); w3(X).
+(a) Draw the precedence graph (serialization graph) for schedule S.
+(b) Determine whether schedule S is conflict serializable. If yes, state an equivalent serial schedule. If no, identify the cycle.
+(c) Explain how Strict Two-Phase Locking (Strict 2PL) prevents cascading aborts in concurrent transaction execution.
+
+3. Question 3 (8 marks) [Topic: Transaction Processing & ACID Properties]
+(a) Contrast the Steal vs. No-Steal and Force vs. No-Force buffer management policies.
+(b) Explain why Write-Ahead Logging (WAL) is essential under a Steal / No-Force policy. Describe the exact Redo and Undo passes performed during recovery following a sudden crash.
+
+## Examination: Spring 2024 Midterm Examination
+4. Question 4 (10 marks) [Topic: Functional Dependencies & Normalization (2NF, 3NF, BCNF)]
+Explain the precise conceptual and formal distinction between 3NF and BCNF. Provide a concrete relation schema with functional dependencies that satisfies 3NF but violates BCNF. Demonstrate why 3NF allows prime attributes on the right-hand side of a dependency while BCNF forbids it.
+
+5. Question 5 (8 marks) [Topic: Indexing Structures & B+ Trees]
+(a) Construct a B+ tree of order 4 (maximum 3 keys and 4 pointers per node) by inserting the following search keys sequentially: [10, 20, 30, 40, 50, 60, 25]. Show all intermediate node split operations.
+(b) Why are B+ trees preferred over standard B-trees for relational database storage engines supporting range queries?
+
+## Examination: Fall 2023 Final Examination
+6. Question 6 (10 marks) [Topic: Relational Data Model & Integrity Constraints]
+Define Entity Integrity and Referential Integrity. Given tables DEPARTMENT(DeptId, DeptName) and EMPLOYEE(EmpId, EmpName, DeptId), explain the effect of executing:
+DELETE FROM DEPARTMENT WHERE DeptId = 10;
+under:
+(i) ON DELETE RESTRICT
+(ii) ON DELETE CASCADE
+(iii) ON DELETE SET NULL
+
+7. Question 7 (10 marks) [Topic: Functional Dependencies & Normalization (2NF, 3NF, BCNF)]
+Prove that any binary relation schema R(A, B) with any non-trivial functional dependency is always in Boyce-Codd Normal Form (BCNF).
+
+8. Question 8 (8 marks) [Topic: Concurrency Control & Deadlock Handling]
+Compare Wait-Die and Wound-Wait deadlock prevention algorithms. In a scenario where transaction T_old (timestamp 10) requests a lock held by T_young (timestamp 25), explain the actions taken under both schemes. Which scheme favors older transactions with fewer rollbacks?

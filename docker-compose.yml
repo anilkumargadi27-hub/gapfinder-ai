@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-text-embedding-004}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-gapfinder_super_secret_jwt_key_hackathon_2026}
+      - DATABASE_URL=sqlite:///./storage/gapfinder.db
+      - CHROMA_DB_PATH=./storage/chroma_db
+      - UPLOAD_DIR=./storage/uploads
+      - FRONTEND_URL=http://localhost:5173
+      - DEMO_MODE=true
+    volumes:
+      - ./storage:/app/storage
+      - ./sample_data:/app/sample_data
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend

@@ -1,0 +1,94 @@
+# Comprehensive Lecture Notes: Database Management Systems (CS301)
+
+## Relational Data Model & Integrity Constraints
+A relational database is composed of relations (tables), where each relation has a name and a set of named attributes with defined domains. A tuple corresponds to a row in the relation, representing an entity or a relationship instance.
+
+Integrity constraints are declarative assertions enforced by the DBMS engine:
+1. Domain Constraint: Values of an attribute must belong to the attribute's domain.
+2. Key Constraint: A minimal superkey (candidate key) uniquely identifies each tuple. No two distinct tuples can share identical key values. A primary key is chosen among candidate keys.
+3. Entity Integrity Constraint: Attributes forming the primary key cannot contain NULL values.
+4. Referential Integrity Constraint: A foreign key in referencing relation R1 referencing relation R2 must match an existing primary key value in R2 or be wholly NULL. Referential actions on DELETE or UPDATE include RESTRICT (block operation), CASCADE (propagate operation to referencing tuples), and SET NULL (update foreign keys to NULL).
+
+## SQL Queries & Aggregations
+Structured Query Language (SQL) is the standard declarative language for relational databases. DDL defines schemas (CREATE TABLE, ALTER TABLE, DROP TABLE), while DML queries and manipulates data (SELECT, INSERT, UPDATE, DELETE).
+- Joins:
+  - INNER JOIN returns rows where join condition evaluates to true across both tables.
+  - LEFT OUTER JOIN retains all tuples from the left relation, padding right attributes with NULL when no match exists.
+  - FULL OUTER JOIN retains all tuples from both relations.
+- Aggregation:
+  - Aggregate functions (SUM, AVG, MIN, MAX, COUNT) compute summary metrics over tuple groups.
+  - The GROUP BY clause partitions rows into groups sharing identical values on grouping columns.
+  - The HAVING clause filters groups after aggregation, distinct from the WHERE clause which filters individual rows prior to grouping.
+
+## Functional Dependencies & Normalization (2NF, 3NF, BCNF)
+Functional dependency (FD) X -> Y denotes that if two tuples agree on attributes X, they must also agree on attributes Y. 
+
+Closure of attribute set X under FD set F (denoted X+) is the set of all attributes functionally determined by X. If X+ contains all attributes of relation R, X is a superkey. If no proper subset of X is a superkey, X is a candidate key.
+
+Armstrong's Axioms provide sound and complete inference rules:
+- Reflexivity: If Y is a subset of X, then X -> Y.
+- Augmentation: If X -> Y, then XZ -> YZ.
+- Transitivity: If X -> Y and Y -> Z, then X -> Z.
+
+Normal Forms:
+1. 1NF: All attribute values must be atomic (no arrays, lists, or nested sets).
+2. 2NF: The relation is in 1NF and no non-prime attribute is partially dependent on any candidate key. A partial dependency occurs when a proper subset of a candidate key functionally determines a non-prime attribute.
+3. 3NF: The relation is in 2NF and no non-prime attribute is transitively dependent on any candidate key. Formally, for every non-trivial FD X -> Y: either X is a superkey, or Y is a prime attribute (part of some candidate key).
+4. BCNF: A stricter version of 3NF. For every non-trivial FD X -> Y, X must be a superkey. BCNF eliminates all redundancy based on functional dependencies, but some decompositions may not preserve functional dependencies.
+
+Decomposition Properties:
+- Lossless Join: A decomposition of R into (R1, R2) is lossless if and only if (R1 ∩ R2) -> R1 or (R1 ∩ R2) -> R2.
+- Dependency Preservation: A decomposition preserves dependencies if the union of projections of F on each decomposed relation covers F.
+
+## Transaction Processing & ACID Properties
+A transaction is a logical unit of database processing that includes one or more database operations (READ, WRITE).
+
+ACID Properties:
+1. Atomicity: All operations in the transaction execute completely or none are executed. Enforced via Write-Ahead Logging (WAL) and recovery manager.
+2. Consistency: Execution of a transaction in isolation preserves database integrity constraints.
+3. Isolation: Concurrent transactions do not interfere with each other. Each transaction executes as if it were running alone. Enforced via concurrency control (locking or timestamps).
+4. Durability: Once a transaction commits, its updates persist permanently in secondary storage even in the event of system crashes.
+
+Recovery & Write-Ahead Logging (WAL):
+The WAL protocol requires that the log record for an update must be written to stable storage on disk before the corresponding dirty data block is written to disk.
+- Redo Logging: Ensures committed transactions whose changes were buffered in memory are reapplied upon restart.
+- Undo Logging: Reverses changes of uncommitted or aborted transactions to restore prior consistent state.
+
+## Concurrency Control & Deadlock Handling
+When multiple transactions execute concurrently, uncoordinated interleaving can lead to anomalies: Dirty Read (reading uncommitted data), Non-Repeatable Read, and Lost Update.
+
+Conflict Serializability:
+A schedule S is conflict serializable if it is conflict equivalent to some serial schedule. Two operations conflict if they belong to different transactions, access the same data item, and at least one is a WRITE operation. Conflict serializability is checked using a Precedence Graph (Serialization Graph), where an edge Ti -> Tj exists if Ti performs an operation that conflicts with a subsequent operation by Tj. If the graph contains a cycle, the schedule is not conflict serializable.
+
+Two-Phase Locking (2PL):
+Guarantees conflict serializability:
+1. Growing Phase: Transaction acquires locks as needed; cannot release any lock.
+2. Shrinking Phase: Transaction releases locks; cannot acquire any new lock.
+- Strict 2PL: All exclusive (write) locks are held until transaction commits or aborts. Avoids cascading aborts.
+- Rigorous 2PL: All shared and exclusive locks are held until commit or abort.
+
+Deadlock Management:
+A deadlock occurs when two or more transactions are in a simultaneous circular wait for locks held by each other.
+- Prevention:
+  - Wait-Die (Non-preemptive): Older transaction waits for younger; younger transaction dies (rolls back) if it requests a lock held by older.
+  - Wound-Wait (Preemptive): Older transaction wounds (aborts) younger transaction holding requested lock; younger transaction waits for older.
+- Detection: System constructs a dynamic Wait-For Graph (WFG). A directed cycle indicates deadlock. The engine selects a victim transaction, rolls it back, and releases its locks.
+
+## Indexing Structures & B+ Trees
+An index is an auxiliary data structure designed to accelerate data retrieval operations without scanning all data blocks.
+
+Index Categories:
+- Primary Index: Defined on an ordered data file using the primary key.
+- Clustered Index: Defined on an ordered data file where records are physically stored in the same order as the search key. A table can possess at most one clustered index.
+- Secondary / Non-Clustered Index: Defined on an unordered or ordered data file on a non-ordering attribute. Pointers reference physical record identifiers (RIDs) or primary keys.
+- Dense Index: Contains an index record for every search key value in the data file.
+- Sparse Index: Contains index records only for select data blocks (typically one entry per data block).
+
+B+ Tree Architecture:
+A balanced search tree where every leaf node resides at identical depth.
+- Internal Nodes: Contain up to M-1 keys and M child pointers. They serve exclusively as navigational routers.
+- Leaf Nodes: Contain search keys alongside record pointers or actual data rows. All leaf nodes are linked in a bidirectional sequential linked list, providing high performance for range queries.
+- Operations:
+  - Search: O(log_M N) traversal from root to leaf node.
+  - Insertion: If a leaf node exceeds capacity M-1, it splits into two nodes of size ⌈M/2⌉ and propagates the middle key to parent.
+  - Deletion: If a node falls below ⌈M/2⌉ entries, it borrows a key from an adjacent sibling or merges with the sibling.
